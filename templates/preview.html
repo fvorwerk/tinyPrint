@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thermal Print Preview</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Courier New', monospace; background: #333; padding: 20px; margin: 0; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        h1 { color: #fff; text-align: center; }
+        .preview-wrapper { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+        .preview { background: white; border: 3px solid #555; padding: 15px; width: 384px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        .preview-label { background: #555; color: #fff; padding: 8px; text-align: center; font-size: 12px; }
+        pre { margin: 0; white-space: pre-wrap; word-wrap: break-word; font-size: 12px; line-height: 1.4; }
+        .status { position: fixed; top: 20px; right: 20px; padding: 10px 15px; background: #4caf50; color: white; border-radius: 4px; display: none; font-size: 12px; }
+        .status.active { display: block; }
+        .history { margin-top: 20px; color: #aaa; text-align: center; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📄 Thermal Print Preview</h1>
+        <div class="status" id="status">Updated</div>
+        <div class="preview-wrapper">
+            <div>
+                <div class="preview-label">58mm Thermal Printer (384px)</div>
+                <div class="preview">
+                    <pre id="print-output">Waiting for prints...
+
+Server-side preview
+will appear here.</pre>
+                </div>
+            </div>
+        </div>
+        <div class="history"><span id="print-count">0</span> prints received</div>
+    </div>
+    <script>
+        let printCount = 0;
+        let eventSource;
+        
+        function connectSSE() {
+            eventSource = new EventSource('/events?t=' + Date.now());
+            
+            // Connection established
+            eventSource.addEventListener('connect', function(event) {
+                const status = document.getElementById('status');
+                status.textContent = '🟢 Connected';
+                status.classList.add('active');
+                setTimeout(() => status.classList.remove('active'), 2000);
+            });
+            
+            // Listen for print events
+            eventSource.addEventListener('print', function(event) {
+                const data = JSON.parse(event.data);
+                if (data.updated) {
+                    // New print available - fetch it
+                    fetch('/virtual_prints_text')
+                        .then(r => r.text())
+                        .then(text => {
+                            document.getElementById('print-output').innerHTML = text;
+                            printCount++;
+                            document.getElementById('print-count').textContent = printCount;
+                            const status = document.getElementById('status');
+                            status.textContent = 'Updated';
+                            status.classList.add('active');
+                            setTimeout(() => status.classList.remove('active'), 2000);
+                        })
+                        .catch(err => console.error('Failed to fetch print text:', err));
+                } else if (data.cleared) {
+                    document.getElementById('print-output').textContent = 'Queue cleared';
+                    document.getElementById('print-count').textContent = '0';
+                    printCount = 0;
+                }
+            });
+            
+            // Keep-alive messages
+            eventSource.addEventListener('keep-alive', function(event) {
+                // Connection still active, do nothing
+            });
+            
+            // Error handling
+            eventSource.addEventListener('error', function(event) {
+                console.error('SSE error:', event);
+                eventSource.close();
+                // Reconnect after 3 seconds
+                setTimeout(connectSSE, 3000);
+            });
+            
+            eventSource.onerror = function(e) {
+                if (e.readyState === EventSource.CLOSED) {
+                    console.log('SSE connection closed, reconnecting...');
+                    setTimeout(connectSSE, 3000);
+                }
+            };
+        }
+        
+        // Start SSE connection on page load
+        connectSSE();
+        
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            if (eventSource) eventSource.close();
+        });
+    </script>
+</body>
+</html>

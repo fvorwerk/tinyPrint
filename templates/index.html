@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TinyPrint To-Do</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='materialize.min.css') }}">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        body { background-color: #fafafa; }
+        .task-card { margin: 8px 0; padding: 12px; border-radius: 2px; }
+        .task-title { font-weight: 500; display: block; margin-bottom: 4px; }
+        .task-meta { font-size: 12px; color: #999; display: block; margin-bottom: 8px; }
+        .task-actions { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+        .task-actions .btn-small { margin: 0; padding: 0 8px; height: 32px; line-height: 32px; }
+        .status-badge { display: inline-block; padding: 4px 8px; border-radius: 2px; font-size: 11px; font-weight: 500; margin-right: 8px; }
+        .status-badge.todo { background-color: #ffebee; color: #c62828; }
+        .status-badge.working { background-color: #fff3e0; color: #e65100; }
+        .status-badge.finished { background-color: #e8f5e9; color: #2e7d32; }
+        .filters { margin: 12px 0; display: flex; gap: 4px; flex-wrap: wrap; }
+        .filters .btn { margin: 0; }
+        @media (max-width: 600px) {
+            .task-actions { gap: 2px; }
+            .task-actions .btn-small { font-size: 11px; padding: 0 6px; }
+            .filters .btn { font-size: 12px; padding: 0 10px; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="teal lighten-2">
+        <div class="nav-wrapper container">
+            <span class="brand-logo">TinyPrint</span>
+        </div>
+    </nav>
+
+    <div class="container" style="margin-top: 20px;">
+        <!-- Add Task Form -->
+        <div class="card">
+            <div class="card-content">
+                <span class="card-title">New Task</span>
+                <form id="add-task-form">
+                    <div class="input-field">
+                        <input type="text" id="task-title" required>
+                        <label for="task-title">Task title</label>
+                    </div>
+                    <div class="input-field">
+                        <textarea id="task-description" class="materialize-textarea"></textarea>
+                        <label for="task-description">Description</label>
+                    </div>
+                    <div class="input-field">
+                        <input type="number" id="task-time" min="0" value="0">
+                        <label for="task-time">Est. time (minutes)</label>
+                    </div>
+                    <button type="submit" class="btn teal lighten-2">Add Task</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters">
+            <a href="#!" class="btn filter-btn active" data-status="all">All</a>
+            <a href="#!" class="btn filter-btn" data-status="to do"><i class="material-icons left tiny">assignment</i>To Do</a>
+            <a href="#!" class="btn filter-btn" data-status="working"><i class="material-icons left tiny">schedule</i>Working</a>
+            <a href="#!" class="btn filter-btn" data-status="finished"><i class="material-icons left tiny">done</i>Finished</a>
+        </div>
+
+        <!-- Task List -->
+        <div id="task-list" class="sortable">
+            {% for task in tasks %}
+            <div class="card task-card" data-id="{{ task.id }}" data-status="{{ task.status }}">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div style="flex: 1;">
+                        <span class="task-title">{{ task.title }}</span>
+                        {% if task.description %}
+                        <p style="color: #666; font-size: 13px; margin: 4px 0; white-space: pre-wrap;">{{ task.description }}</p>
+                        {% endif %}
+                        <span class="status-badge {{ task.status|replace(' ', '') }}">{{ task.status }}</span>
+                        <span style="color: #666; font-size: 13px;">⏱ {{ task.estimated_time }} min</span>
+                        <span class="task-meta">{{ task.created_at }}</span>
+                    </div>
+                    <div class="task-actions">
+                        <select class="status-select" style="width: 80px; height: 32px;">
+                            <option value="to do" {% if task.status == 'to do' %}selected{% endif %}>To Do</option>
+                            <option value="working" {% if task.status == 'working' %}selected{% endif %}>Working</option>
+                            <option value="finished" {% if task.status == 'finished' %}selected{% endif %}>Finished</option>
+                        </select>
+                        <button class="btn-small print-btn teal lighten-2"><i class="material-icons">print</i></button>
+                        <button class="btn-small delete-btn red"><i class="material-icons">delete</i></button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Global Actions -->
+        <div style="margin-top: 20px; display: flex; gap: 8px; flex-wrap: wrap;">
+            <a href="#!" id="print-all" class="btn teal lighten-2"><i class="material-icons left">print</i>Print All</a>
+            <a href="/preview" target="_blank" class="btn blue lighten-1"><i class="material-icons left">visibility</i>Preview</a>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='materialize.min.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

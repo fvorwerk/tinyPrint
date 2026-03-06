@@ -1,0 +1,16 @@
+body {
+    font-family: Arial, sans-serif;
+}
+
+.sortable {
+    min-height: 50px;
+}
+
+.list-group-item {
+    cursor: move;
+}
+
+.filters .btn.active {
+    background-color: #007bff;
+    color: white;
+}
